@@ -1,13 +1,14 @@
 import type { SyncStatus } from '../types'
 
 interface HeaderProps {
-  configPath: string
   syncStatus: SyncStatus
   onOpenBatchEdit: () => void
   onSync: () => void
   groupCount: number
   theme: string
   onThemeChange: (theme: string) => void
+  whistleConnected: boolean | null
+  isWriting: boolean
 }
 
 const themes = [
@@ -19,17 +20,40 @@ const themes = [
   { name: 'night', label: '🌃 Night' },
 ]
 
-export default function Header({ configPath, syncStatus, onOpenBatchEdit, onSync, groupCount, theme, onThemeChange }: HeaderProps) {
+export default function Header({
+  syncStatus,
+  onOpenBatchEdit,
+  onSync,
+  groupCount,
+  theme,
+  onThemeChange,
+  whistleConnected,
+  isWriting,
+}: HeaderProps) {
   const hasGroups = groupCount > 0
 
   return (
     <div className="navbar bg-base-100 shadow-sm rounded-box">
       <div className="navbar-start gap-2">
         <h1 className="font-bold">环境切换</h1>
+
+        {/* whistle 连接状态 */}
+        {whistleConnected === null && (
+          <span className="badge badge-sm badge-ghost">检查中…</span>
+        )}
+        {whistleConnected === true && (
+          <span className="badge badge-sm badge-success">whistle 已连接</span>
+        )}
+        {whistleConnected === false && (
+          <span className="badge badge-sm badge-error">whistle 未连接</span>
+        )}
+
+        {/* 同步状态 */}
         <span className={`badge badge-sm ${syncStatus.isSynced ? 'badge-success' : 'badge-warning'}`}>
           {syncStatus.isSynced ? '已同步' : '有变更'}
         </span>
       </div>
+
       <div className="navbar-end gap-1.5">
         <div className="dropdown dropdown-end">
           <div tabIndex={0} role="button" className="btn btn-ghost btn-sm btn-square">
@@ -58,10 +82,10 @@ export default function Header({ configPath, syncStatus, onOpenBatchEdit, onSync
         </button>
         <button
           onClick={onSync}
-          disabled={!hasGroups}
-          className="btn btn-outline btn-sm"
+          disabled={!hasGroups || isWriting}
+          className={`btn btn-outline btn-sm ${isWriting ? 'loading' : ''}`}
         >
-          同步规则
+          {isWriting ? '同步中…' : '同步规则'}
         </button>
       </div>
     </div>

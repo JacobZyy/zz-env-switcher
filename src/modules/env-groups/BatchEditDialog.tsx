@@ -24,40 +24,47 @@ export default function BatchEditDialog({ open, onClose, groups, machines, onApp
 
   useEffect(() => {
     const dialog = dialogRef.current
-    if (!dialog) return
+    if (!dialog)
+      return
     if (open && !dialog.open) {
       dialog.showModal()
-    } else if (!open && dialog.open) {
+    }
+    else if (!open && dialog.open) {
       dialog.close()
     }
   }, [open])
 
   const toggleGroup = (name: string) => {
     const next = new Set(selectedGroups)
-    if (next.has(name)) next.delete(name)
+    if (next.has(name))
+      next.delete(name)
     else next.add(name)
     setSelectedGroups(next)
   }
 
   const toggleAll = () => {
-    if (allSelected) setSelectedGroups(new Set())
+    if (allSelected)
+      setSelectedGroups(new Set())
     else setSelectedGroups(new Set(groups.map(g => g.name)))
   }
 
   const handleApply = () => {
-    if (selectedGroups.size === 0) return
+    if (selectedGroups.size === 0)
+      return
     onApply(Array.from(selectedGroups), batchMachineId, batchEnv)
     setSelectedGroups(new Set())
     onClose()
   }
 
   const batchEnvTarget = useMemo(() => {
-    if (batchEnv === 'local') return `0.0.0.0:${batchPort}`
+    if (batchEnv === 'local')
+      return `0.0.0.0:${batchPort}`
     // Derive target from groups' env data instead of hardcoding
     const envTargets: Record<string, string> = {}
     groups.forEach((g) => {
       g.envs.forEach((e) => {
-        if (e.name !== 'local') envTargets[e.name] = e.target
+        if (e.name !== 'local')
+          envTargets[e.name] = e.target
       })
     })
     return envTargets[batchEnv] ?? ''
@@ -66,13 +73,16 @@ export default function BatchEditDialog({ open, onClose, groups, machines, onApp
   const previewRules = useMemo(() => {
     const buildRuleLine = (target: string, matcher: string): string => {
       const needsHeaders = batchMachineId !== 'stable' && batchMachineId !== '' && batchEnv !== 'local'
-      if (!needsHeaders) return `${target} ${matcher}`
+      if (!needsHeaders)
+        return `${target} ${matcher}`
       return `${target} ${matcher} reqHeaders://${JSON.stringify({ 'Global-Route-Tag': batchMachineId })}`
     }
-    if (selectedGroups.size === 0) return '请先选择业务组'
+    if (selectedGroups.size === 0)
+      return '请先选择业务组'
     const lines: string[] = []
     groups.forEach((group) => {
-      if (!selectedGroups.has(group.name)) return
+      if (!selectedGroups.has(group.name))
+        return
       lines.push(`# ${group.title}`)
       group.matchers.forEach((matcher) => {
         lines.push(buildRuleLine(batchEnvTarget, matcher))
@@ -117,17 +127,29 @@ export default function BatchEditDialog({ open, onClose, groups, machines, onApp
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium">{group.title}</span>
-                        <span className="text-xs text-base-content/40">{group.matchers.length} 条规则</span>
+                        <span className="text-xs text-base-content/40">
+                          {group.matchers.length}
+                          {' '}
+                          条规则
+                        </span>
                       </div>
                       <div className="mt-0.5 text-xs text-base-content/50">
-                        {machineLabel} · {group.currentEnv}
+                        {machineLabel}
+                        {' '}
+                        ·
+                        {group.currentEnv}
                       </div>
                     </div>
                   </label>
                 )
               })}
             </div>
-            <div className="mt-1 text-xs text-base-content/40">已选择 {selectedGroups.size} 个业务组</div>
+            <div className="mt-1 text-xs text-base-content/40">
+              已选择
+              {selectedGroups.size}
+              {' '}
+              个业务组
+            </div>
           </div>
 
           {/* Batch settings */}
@@ -177,7 +199,11 @@ export default function BatchEditDialog({ open, onClose, groups, machines, onApp
               <div className="mockup-code bg-neutral text-neutral-content">
                 <div className="flex items-center justify-between px-4 py-1">
                   <span className="text-[10px] opacity-50">规则预览</span>
-                  <span className="text-[10px] opacity-40">{selectedGroups.size} 个业务组</span>
+                  <span className="text-[10px] opacity-40">
+                    {selectedGroups.size}
+                    {' '}
+                    个业务组
+                  </span>
                 </div>
                 <pre className="max-h-40 overflow-y-auto text-xs leading-relaxed"><code>{previewRules}</code></pre>
               </div>
@@ -192,7 +218,9 @@ export default function BatchEditDialog({ open, onClose, groups, machines, onApp
             disabled={selectedGroups.size === 0}
             className="btn btn-primary"
           >
-            确认应用 ({selectedGroups.size})
+            确认应用 (
+            {selectedGroups.size}
+            )
           </button>
         </div>
       </div>

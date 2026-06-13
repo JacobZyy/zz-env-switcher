@@ -1,17 +1,10 @@
 import type { AppConfig, EnvironmentRuntime, GroupRuntime } from '../types'
 
-/** 从插件服务端加载配置 */
-export async function loadConfig(): Promise<AppConfig> {
-  const res = await fetch('cgi-bin/config')
-  if (!res.ok) throw new Error(`Failed to load config: ${res.status}`)
-  return res.json()
-}
-
 /** 构建运行时数据 */
 export function buildRuntimeData(
   config: AppConfig,
   selections: Record<string, { env: string, machineId: string, localPort?: number }>,
-): { configPath: string, groups: GroupRuntime[] } {
+): { groups: GroupRuntime[] } {
   const groups: GroupRuntime[] = Object.entries(config.groups).map(([name, group]) => {
     const selection = selections[name]
     const currentEnv = selection?.env ?? group.enabledEnvs[0] ?? ''
@@ -32,7 +25,7 @@ export function buildRuntimeData(
               : envConfig.target,
         }
       })
-      .filter(Boolean) as EnvironmentRuntime[]
+      .filter((e): e is EnvironmentRuntime => e !== null)
 
     return {
       name,
@@ -46,8 +39,5 @@ export function buildRuntimeData(
     }
   })
 
-  return {
-    configPath: '~/.config/zz-env-switcher/config.json',
-    groups,
-  }
+  return { groups }
 }

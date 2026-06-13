@@ -48,7 +48,10 @@ export default function GroupCard({
       />
       <div className="collapse-title flex items-center gap-2 py-2 min-h-0">
         <span className="font-semibold">{group.title}</span>
-        <span className="text-sm text-base-content/40">{group.matchers.length}条</span>
+        <span className="text-sm text-base-content/40">
+          {group.matchers.length}
+          条
+        </span>
         <span className="text-base-content/20">·</span>
         <span className="text-sm text-base-content/60">{machineDisplay}</span>
         <span className="text-base-content/20">·</span>
@@ -101,7 +104,7 @@ function MachineTabs({ machines, selectedMachineId, onSelect, onRemoveMachine }:
       >
         稳定
       </button>
-      {machines.map(machine => {
+      {machines.map((machine) => {
         const isSelected = machine.ip === selectedMachineId
         return (
           <button
@@ -109,7 +112,8 @@ function MachineTabs({ machines, selectedMachineId, onSelect, onRemoveMachine }:
             onClick={(e) => {
               if ((e.target as HTMLElement).closest('[data-remove]')) {
                 onRemoveMachine?.(machine.ip)
-              } else {
+              }
+              else {
                 onSelect(machine.ip)
               }
             }}
@@ -134,8 +138,10 @@ function MachineAddInput({ onAdd, machines }: {
 
   const handleAdd = () => {
     const t = text.trim()
-    if (!t) return
-    if (machines.some(m => m.ip === t)) return
+    if (!t)
+      return
+    if (machines.some(m => m.ip === t))
+      return
     // Use input as both name and ip (RouteTag)
     onAdd(t, t)
     setText('')
@@ -146,8 +152,14 @@ function MachineAddInput({ onAdd, machines }: {
       type="text"
       value={text}
       onChange={e => setText(e.target.value)}
-      onKeyDown={e => { if (e.key === 'Enter') handleAdd() }}
-      onBlur={() => { if (text.trim()) handleAdd() }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter')
+          handleAdd()
+      }}
+      onBlur={() => {
+        if (text.trim())
+          handleAdd()
+      }}
       placeholder="RouteTag"
       className="input input-sm input-bordered w-28 focus:outline-none focus:ring-0 focus:border-primary"
     />
@@ -178,7 +190,7 @@ function EnvTabs({ envs, currentEnv, localPort, onSwitchEnv, onUpdatePort }: {
   return (
     <div className="flex items-center gap-2">
       <div role="tablist" className="tabs tabs-box">
-        {envs.map((env) => (
+        {envs.map(env => (
           <button
             key={env.name}
             role="tab"

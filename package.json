@@ -1,29 +1,35 @@
 {
-  "name": "whistle.env-switcher",
+  "name": "zz-env-switcher",
+  "type": "module",
   "version": "0.1.0",
-  "whistleConfig": {
-    "staticDir": "public"
-  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build ",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.11.0",
+    "@tauri-apps/plugin-dialog": "^2.7.1",
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "@tauri-apps/plugin-shell": "^2.3.5",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "theme-change": "^2.5.0",
     "zustand": "^5.0.12"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^8.2.0",
     "@eslint-react/eslint-plugin": "^3.0.0",
     "@tailwindcss/vite": "^4.2.2",
+    "@tauri-apps/cli": "^2.11.2",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^4.1.8",
     "daisyui": "^5.5.20",
     "eslint": "^10.2.0",
     "eslint-plugin-format": "^2.0.1",
@@ -31,6 +37,7 @@
     "globals": "^17.4.0",
     "tailwindcss": "^4.2.2",
     "typescript": "~6.0.2",
-    "vite": "^8.0.4"
+    "vite": "^8.0.4",
+    "vitest": "^4.1.8"
   }
 }

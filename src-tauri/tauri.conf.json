@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-cli/schema.json",
+  "productName": "zz-env-switcher",
+  "version": "0.1.0",
+  "identifier": "com.zz.env-switcher",
+  "build": {
+    "frontendDist": "../public",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "环境切换器",
+        "width": 960,
+        "height": 720,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' http://localhost:* https://localhost:*; img-src 'self' asset: http://* https://* data:; style-src 'self' 'unsafe-inline'"
+    }
+  }
+}

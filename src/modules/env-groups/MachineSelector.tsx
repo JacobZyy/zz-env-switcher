@@ -24,7 +24,8 @@ export default function MachineSelector({
 
   const handleAdd = () => {
     const text = addText.trim()
-    if (!text) return
+    if (!text)
+      return
 
     const parts = text.split(/\s+/)
     const name = parts.length > 1 ? parts[0] : text
@@ -41,7 +42,9 @@ export default function MachineSelector({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleAdd()
+    if (e.key === 'Enter') {
+      handleAdd()
+    }
     else if (e.key === 'Escape') {
       setAddText('')
       setAddError('')
@@ -57,7 +60,7 @@ export default function MachineSelector({
         稳定
       </button>
 
-      {machines.map(machine => {
+      {machines.map((machine) => {
         const isSelected = machine.ip === selectedMachineId
         return (
           <div key={machine.ip} className="inline-flex items-center">
@@ -85,7 +88,7 @@ export default function MachineSelector({
         <input
           type="text"
           value={addText}
-          onChange={e => { setAddText(e.target.value); setAddError('') }}
+          onChange={(e) => { setAddText(e.target.value); setAddError('') }}
           onKeyDown={handleKeyDown}
           onBlur={addText.trim() ? handleAdd : undefined}
           placeholder="名称 IP"

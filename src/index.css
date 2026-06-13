@@ -1,4 +1,10 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @plugin "daisyui" {
-  themes: dim --default, light, dark, cupcake, nord, night;
+  themes:
+    dim --default,
+    light,
+    dark,
+    cupcake,
+    nord,
+    night;
 }
