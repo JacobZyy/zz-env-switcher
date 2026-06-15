@@ -8,6 +8,11 @@ export async function loadConfig(): Promise<AppConfig> {
   return JSON.parse(content) as AppConfig
 }
 
+/** 保存配置文件 */
+export async function saveConfig(config: AppConfig): Promise<void> {
+  await invoke('save_config_file', { content: JSON.stringify(config, null, 2) })
+}
+
 /** 获取配置文件路径（供 UI 显示） */
 export async function getConfigPath(): Promise<string> {
   return invoke<string>('get_config_file_path')

@@ -20,14 +20,26 @@ export interface EnvironmentConfig {
 /** 业务组定义（配置层面）—— 一个 host 一个组 */
 export interface GroupConfig {
   host: string
+  /** 可选标题，为空时 UI 展示 host */
+  title?: string
   enabledEnvs: EnvName[]
   extraRules?: ExtraRule[]
+  /** 是否启用（显示在主页并参与同步），默认 true */
+  enabled?: boolean
+}
+
+/** 规则聚合组 —— 将多条规则打包，便于批量编辑时快选 */
+export interface RuleGroup {
+  name: string
+  ruleNames: string[]
 }
 
 /** 应用配置 */
 export interface AppConfig {
   version: number
   groups: Record<string, GroupConfig>
+  /** 规则聚合组 */
+  ruleGroups?: Record<string, RuleGroup>
 }
 
 /** 机器信息（从 beetle API 获取） */
@@ -69,6 +81,8 @@ export const DEFAULT_LOCAL_PORT = 8080
 export interface GroupRuntime {
   name: string
   host: string
+  title?: string
+  enabled: boolean
   envs: EnvironmentRuntime[]
   extraRules: ExtraRuleRuntime[]
   currentEnv: EnvName

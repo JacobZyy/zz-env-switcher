@@ -3,7 +3,8 @@ import type { SyncStatus } from '../types'
 interface HeaderProps {
   syncStatus: SyncStatus
   onOpenBatchEdit: () => void
-  onSync: () => void
+  onOpenRulesManager: () => void
+  onOpenRuleGroups: () => void
   groupCount: number
   theme: string
   onThemeChange: (theme: string) => void
@@ -23,7 +24,8 @@ const themes = [
 export default function Header({
   syncStatus,
   onOpenBatchEdit,
-  onSync,
+  onOpenRulesManager,
+  onOpenRuleGroups,
   groupCount,
   theme,
   onThemeChange,
@@ -33,20 +35,14 @@ export default function Header({
   const hasGroups = groupCount > 0
 
   return (
-    <div className="navbar bg-base-100 shadow-sm rounded-box">
+    <div className="navbar bg-base-100 rounded-box shadow-sm">
       <div className="navbar-start gap-2">
         <h1 className="font-bold">环境切换</h1>
 
         {/* whistle 连接状态 */}
-        {whistleConnected === null && (
-          <span className="badge badge-sm badge-ghost">检查中…</span>
-        )}
-        {whistleConnected === true && (
-          <span className="badge badge-sm badge-success">whistle 已连接</span>
-        )}
-        {whistleConnected === false && (
-          <span className="badge badge-sm badge-error">whistle 未连接</span>
-        )}
+        {whistleConnected === null && <span className="badge badge-sm badge-ghost">检查中…</span>}
+        {whistleConnected === true && <span className="badge badge-sm badge-success">whistle 已连接</span>}
+        {whistleConnected === false && <span className="badge badge-sm badge-error">whistle 未连接</span>}
 
         {/* 同步状态 */}
         <span className={`badge badge-sm ${syncStatus.isSynced ? 'badge-success' : 'badge-warning'}`}>
@@ -62,10 +58,7 @@ export default function Header({
           <ul className="dropdown-content menu bg-base-100 rounded-box z-10 w-36 p-1 shadow-lg">
             {themes.map(t => (
               <li key={t.name}>
-                <button
-                  className={theme === t.name ? 'active' : ''}
-                  onClick={() => onThemeChange(t.name)}
-                >
+                <button className={theme === t.name ? 'active' : ''} onClick={() => onThemeChange(t.name)}>
                   {t.label}
                 </button>
               </li>
@@ -73,20 +66,16 @@ export default function Header({
           </ul>
         </div>
 
-        <button
-          onClick={onOpenBatchEdit}
-          disabled={!hasGroups}
-          className="btn btn-primary btn-sm"
-        >
+        <button onClick={onOpenRulesManager} className="btn btn-ghost btn-sm">
+          规则管理
+        </button>
+        <button onClick={onOpenRuleGroups} className="btn btn-ghost btn-sm">
+          聚合组
+        </button>
+        <button onClick={onOpenBatchEdit} disabled={!hasGroups} className="btn btn-primary btn-sm">
           批量编辑
         </button>
-        <button
-          onClick={onSync}
-          disabled={!hasGroups || isWriting}
-          className={`btn btn-outline btn-sm ${isWriting ? 'loading' : ''}`}
-        >
-          {isWriting ? '同步中…' : '同步规则'}
-        </button>
+        {isWriting && <span className="badge badge-sm badge-ghost">同步中…</span>}
       </div>
     </div>
   )

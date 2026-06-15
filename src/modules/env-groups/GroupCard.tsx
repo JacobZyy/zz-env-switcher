@@ -1,6 +1,6 @@
 import type { ExtraRule, GroupRuntime, MachineInfo } from '../../shared/types'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { WHISTLE_FILTER_TYPES, WHISTLE_OPERATION_TYPES } from '../../shared/types'
 
 interface GroupCardProps {
@@ -53,7 +53,16 @@ export default function GroupCard({
         style={{ boxSizing: 'content-box' }}
       />
       <div className="collapse-title flex min-h-0 items-center gap-2 py-2">
-        <span className="font-mono text-sm font-semibold">{group.host}</span>
+        {group.title
+          ? (
+              <>
+                <span className="text-sm font-semibold">{group.title}</span>
+                <span className="text-base-content/40 font-mono text-xs">{group.host}</span>
+              </>
+            )
+          : (
+              <span className="font-mono text-sm font-semibold">{group.host}</span>
+            )}
         <span className="text-base-content/20">·</span>
         <span className="text-base-content/60 text-sm">{machineDisplay}</span>
         <span className="text-base-content/20">·</span>
@@ -198,17 +207,20 @@ function EnvTabs({
 }) {
   const [port, setPort] = useState(String(localPort))
 
-  const handlePortChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value
-      setPort(val)
-      const num = Number.parseInt(val, 10)
-      if (!Number.isNaN(num) && num > 0 && num < 65536) {
+  useEffect(() => {
+    setPort(String(localPort))
+  }, [localPort])
+
+  const commitPort = useCallback(() => {
+    const num = Number.parseInt(port, 10)
+    if (!Number.isNaN(num) && num > 0 && num < 65536) {
+      if (num !== localPort)
         onUpdatePort(num)
-      }
-    },
-    [onUpdatePort],
-  )
+    }
+    else {
+      setPort(String(localPort))
+    }
+  }, [port, localPort, onUpdatePort])
 
   return (
     <div className="flex items-center gap-2">
@@ -228,7 +240,14 @@ function EnvTabs({
         <input
           type="number"
           value={port}
-          onChange={handlePortChange}
+          onChange={(e) => {
+            setPort(e.target.value)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter')
+              commitPort()
+          }}
+          onBlur={commitPort}
           className="input input-sm input-bordered focus:border-primary w-20 focus:ring-0 focus:outline-none"
           min={1}
           max={65535}

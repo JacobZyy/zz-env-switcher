@@ -1,4 +1,4 @@
-import type { ExtraRule, GroupRuntime, MachineInfo } from '../../shared/types'
+import type { ExtraRule, GroupRuntime, MachineInfo, RuleGroup } from '../../shared/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -14,6 +14,7 @@ interface BatchEditDialogProps {
   onClose: () => void
   groups: GroupRuntime[]
   machines: MachineInfo[]
+  ruleGroups?: Record<string, RuleGroup>
   onApply: (selectedGroupNames: string[], machineId: string, envName: string, extraRules?: ExtraRule[]) => void
   onAddMachine?: (name: string, ip: string) => void
   onRemoveMachine?: (ip: string) => void
@@ -25,6 +26,7 @@ export default function BatchEditDialog({
   onClose,
   groups,
   machines,
+  ruleGroups,
   onApply,
   onAddMachine,
   onRemoveMachine,
@@ -64,6 +66,12 @@ export default function BatchEditDialog({
       setSelectedGroups(new Set())
     else setSelectedGroups(new Set(groups.map(g => g.name)))
   }
+
+  const selectRuleGroup = (rg: RuleGroup) => {
+    setSelectedGroups(prev => new Set([...prev, ...rg.ruleNames]))
+  }
+
+  const ruleGroupList = ruleGroups ? Object.values(ruleGroups) : []
 
   const handleApply = () => {
     if (selectedGroups.size === 0)
@@ -146,6 +154,21 @@ export default function BatchEditDialog({
                 {allSelected ? '取消全选' : '全选'}
               </button>
             </div>
+            {/* Quick-select rule aggregation groups */}
+            {ruleGroupList.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {ruleGroupList.map(rg => (
+                  <button
+                    key={rg.name}
+                    onClick={() => selectRuleGroup(rg)}
+                    className="btn btn-xs btn-outline btn-accent"
+                  >
+                    {rg.name}
+                    <span className="badge badge-xs badge-accent ml-1">{rg.ruleNames.length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="border-base-300 max-h-48 overflow-y-auto rounded-lg border">
               {groups.map((group) => {
                 const isChecked = selectedGroups.has(group.name)

@@ -48,6 +48,16 @@ fn get_config_file_path(app: tauri::AppHandle) -> Result<String, String> {
     Ok(config_path(&app)?.to_string_lossy().to_string())
 }
 
+/// 保存配置文件
+#[tauri::command]
+fn save_config_file(app: tauri::AppHandle, content: String) -> Result<(), String> {
+    let path = config_path(&app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::write(&path, &content).map_err(|e| e.to_string())
+}
+
 // ── Whistle 认证凭证提取 ──────────────────────────────────────
 
 /// 从 JSON 字符串中提取指定字段的字符串值
@@ -157,6 +167,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_config_file,
             get_config_file_path,
+            save_config_file,
             whistle_request
         ])
         .run(tauri::generate_context!())

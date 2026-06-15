@@ -1,22 +1,23 @@
-import type { GroupRuntime } from '../../../src/shared/types'
-
 import { describe, expect, it } from 'vitest'
+
 import { generateAllRules, generateGroupRules } from '../../../src/modules/rules-generator/rules-generator'
+import type { GroupRuntime } from '../../../src/shared/types'
 
 function makeGroup(overrides: Partial<GroupRuntime> = {}): GroupRuntime {
   return {
     name: 'svc-a',
     host: 'a.example.com',
+    enabled: true,
     envs: [
       { name: 'test', label: '测试', target: '192.168.170.88' },
       { name: 'sandbox', label: '沙箱', target: '10.9.31.195' },
-      { name: 'local', label: '本地', target: '127.0.0.1:8080' },
+      { name: 'local', label: '本地', target: '127.0.0.1:8080' }
     ],
     extraRules: [],
     currentEnv: 'test',
     currentMachineId: 'stable',
     localPort: 8080,
-    ...overrides,
+    ...overrides
   }
 }
 
@@ -52,11 +53,11 @@ describe('generateGroupRules', () => {
       currentEnv: 'test',
       extraRules: [
         { id: '1', type: 'resHeaders', value: '{"X-Custom":"val"}' },
-        { id: '2', type: 'includeFilter', value: 'm:GET' },
-      ],
+        { id: '2', type: 'includeFilter', value: 'm:GET' }
+      ]
     })
     expect(generateGroupRules(group)).toBe(
-      '192.168.170.88 a.example.com resHeaders://{"X-Custom":"val"} includeFilter://m:GET',
+      '192.168.170.88 a.example.com resHeaders://{"X-Custom":"val"} includeFilter://m:GET'
     )
   })
 
@@ -64,10 +65,10 @@ describe('generateGroupRules', () => {
     const group = makeGroup({
       currentMachineId: 'jacobzy',
       currentEnv: 'test',
-      extraRules: [{ id: '1', type: 'statusCode', value: '302' }],
+      extraRules: [{ id: '1', type: 'statusCode', value: '302' }]
     })
     expect(generateGroupRules(group)).toBe(
-      '192.168.170.88 a.example.com reqHeaders://{"Global-Route-Tag":"jacobzy"} statusCode://302',
+      '192.168.170.88 a.example.com reqHeaders://{"Global-Route-Tag":"jacobzy"} statusCode://302'
     )
   })
 
@@ -81,7 +82,7 @@ describe('generateAllRules', () => {
   it('多个组的规则用换行分隔', () => {
     const groups = [
       makeGroup({ name: 'a', host: 'a.com', currentEnv: 'test' }),
-      makeGroup({ name: 'b', host: 'b.com', currentEnv: 'sandbox' }),
+      makeGroup({ name: 'b', host: 'b.com', currentEnv: 'sandbox' })
     ]
     const result = generateAllRules(groups)
     const lines = result.split('\n')
