@@ -1,5 +1,7 @@
-import type { SelectionState } from '../shared/types'
+import type { EnvName, ExtraRule, SelectionState } from '../shared/types'
+
 import { create } from 'zustand'
+import { DEFAULT_LOCAL_PORT } from '../shared/types'
 
 interface Layer1State {
   expandedGroups: Set<string>
@@ -10,28 +12,36 @@ interface Layer1Actions {
   toggleGroup: (groupName: string) => void
   expandGroup: (groupName: string) => void
   collapseGroup: (groupName: string) => void
-  switchEnv: (groupName: string, envName: string) => void
+  switchEnv: (groupName: string, envName: EnvName) => void
   selectMachine: (groupName: string, machineId: string) => void
   updatePort: (groupName: string, port: number) => void
+  addExtraRule: (groupName: string, rule: ExtraRule) => void
+  removeExtraRule: (groupName: string, ruleId: string) => void
+  updateExtraRule: (groupName: string, ruleId: string, updates: Partial<ExtraRule>) => void
+  setExtraRules: (groupName: string, rules: ExtraRule[]) => void
   reset: () => void
 }
 
 export type Layer1Store = Layer1State & Layer1Actions
 
-function createInitialState(
-  initialSelections: Record<string, { env: string, machineId: string, localPort?: number }>,
-): Layer1State {
+function createInitialState(): Layer1State {
   return {
-    expandedGroups: new Set(Object.keys(initialSelections)),
-    selections: initialSelections,
+    expandedGroups: new Set(),
+    selections: {},
   }
 }
 
-export function createLayer1Store(
-  initialSelections: Record<string, { env: string, machineId: string, localPort?: number }>,
-) {
+function ensureSelection(groupName: string, state: Layer1State): SelectionState {
+  const next: SelectionState = { ...state.selections }
+  if (!next[groupName]) {
+    next[groupName] = { env: 'test', machineId: '', localPort: DEFAULT_LOCAL_PORT, extraRules: [] }
+  }
+  return next
+}
+
+export function createLayer1Store() {
   return create<Layer1Store>((set) => {
-    const initial = createInitialState(initialSelections)
+    const initial = createInitialState()
 
     return {
       ...initial,
@@ -64,29 +74,63 @@ export function createLayer1Store(
 
       switchEnv: (groupName, envName) =>
         set((state) => {
-          const next: SelectionState = { ...state.selections }
-          const current = next[groupName] ?? { env: envName, machineId: '' }
-          next[groupName] = { ...current, env: envName }
+          const next = ensureSelection(groupName, state)
+          next[groupName] = { ...next[groupName], env: envName }
           return { selections: next }
         }),
 
       selectMachine: (groupName, machineId) =>
         set((state) => {
-          const next: SelectionState = { ...state.selections }
-          const current = next[groupName] ?? { env: 'test', machineId }
-          next[groupName] = { ...current, machineId }
+          const next = ensureSelection(groupName, state)
+          next[groupName] = { ...next[groupName], machineId }
           return { selections: next }
         }),
 
       updatePort: (groupName, port) =>
         set((state) => {
-          const next: SelectionState = { ...state.selections }
-          const current = next[groupName] ?? { env: 'local', machineId: '' }
-          next[groupName] = { ...current, localPort: port }
+          const next = ensureSelection(groupName, state)
+          next[groupName] = { ...next[groupName], localPort: port }
           return { selections: next }
         }),
 
-      reset: () => set(createInitialState(initialSelections)),
+      addExtraRule: (groupName, rule) =>
+        set((state) => {
+          const next = ensureSelection(groupName, state)
+          next[groupName] = {
+            ...next[groupName],
+            extraRules: [...next[groupName].extraRules, rule],
+          }
+          return { selections: next }
+        }),
+
+      removeExtraRule: (groupName, ruleId) =>
+        set((state) => {
+          const next = ensureSelection(groupName, state)
+          next[groupName] = {
+            ...next[groupName],
+            extraRules: next[groupName].extraRules.filter(r => r.id !== ruleId),
+          }
+          return { selections: next }
+        }),
+
+      updateExtraRule: (groupName, ruleId, updates) =>
+        set((state) => {
+          const next = ensureSelection(groupName, state)
+          next[groupName] = {
+            ...next[groupName],
+            extraRules: next[groupName].extraRules.map(r => (r.id === ruleId ? { ...r, ...updates } : r)),
+          }
+          return { selections: next }
+        }),
+
+      setExtraRules: (groupName, rules) =>
+        set((state) => {
+          const next = ensureSelection(groupName, state)
+          next[groupName] = { ...next[groupName], extraRules: rules }
+          return { selections: next }
+        }),
+
+      reset: () => set(createInitialState()),
     }
   })
 }

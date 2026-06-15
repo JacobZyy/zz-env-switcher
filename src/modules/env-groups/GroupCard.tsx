@@ -1,5 +1,7 @@
-import type { GroupRuntime, MachineInfo } from '../../shared/types'
+import type { ExtraRule, GroupRuntime, MachineInfo } from '../../shared/types'
+
 import { useCallback, useState } from 'react'
+import { WHISTLE_FILTER_TYPES, WHISTLE_OPERATION_TYPES } from '../../shared/types'
 
 interface GroupCardProps {
   group: GroupRuntime
@@ -11,6 +13,8 @@ interface GroupCardProps {
   onUpdatePort: (port: number) => void
   onAddMachine?: (name: string, ip: string) => void
   onRemoveMachine?: (ip: string) => void
+  onAddExtraRule?: (type: string, value: string) => void
+  onRemoveExtraRule?: (ruleId: string) => void
 }
 
 const envBadgeMap: Record<string, string> = {
@@ -29,6 +33,8 @@ export default function GroupCard({
   onUpdatePort,
   onAddMachine,
   onRemoveMachine,
+  onAddExtraRule,
+  onRemoveExtraRule,
 }: GroupCardProps) {
   const currentEnvData = group.envs.find(e => e.name === group.currentEnv)
   const currentEnvLabel = currentEnvData?.label ?? group.currentEnv
@@ -38,7 +44,7 @@ export default function GroupCard({
   const machineDisplay = isStable ? '稳定' : currentMachine ? currentMachine.ip : '未选择'
 
   return (
-    <div className="collapse collapse-arrow border border-base-300 bg-base-100 rounded-box">
+    <div className="collapse-arrow border-base-300 bg-base-100 rounded-box collapse border">
       <input
         type="checkbox"
         checked={isExpanded}
@@ -46,24 +52,28 @@ export default function GroupCard({
         className="peer"
         style={{ boxSizing: 'content-box' }}
       />
-      <div className="collapse-title flex items-center gap-2 py-2 min-h-0">
-        <span className="font-semibold">{group.title}</span>
-        <span className="text-sm text-base-content/40">
-          {group.matchers.length}
-          条
-        </span>
+      <div className="collapse-title flex min-h-0 items-center gap-2 py-2">
+        <span className="font-mono text-sm font-semibold">{group.host}</span>
         <span className="text-base-content/20">·</span>
-        <span className="text-sm text-base-content/60">{machineDisplay}</span>
+        <span className="text-base-content/60 text-sm">{machineDisplay}</span>
         <span className="text-base-content/20">·</span>
-        <span className={`badge badge-sm ${envBadgeMap[group.currentEnv] ?? 'badge-ghost'}`}>
-          {currentEnvLabel}
-        </span>
+        <span className={`badge badge-sm ${envBadgeMap[group.currentEnv] ?? 'badge-ghost'}`}>{currentEnvLabel}</span>
+        {group.extraRules.length > 0 && (
+          <>
+            <span className="text-base-content/20">·</span>
+            <span className="badge badge-sm badge-accent">
+              {group.extraRules.length}
+              {' '}
+              附加
+            </span>
+          </>
+        )}
       </div>
       <div className="collapse-content space-y-3">
         {/* Machine: row 1 = label + add input, row 2 = tabs */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-base-content/60">机器</span>
+            <span className="text-base-content/60 text-sm font-medium">机器</span>
             {onAddMachine && <MachineAddInput onAdd={onAddMachine} machines={machines} />}
           </div>
           <MachineTabs
@@ -75,7 +85,7 @@ export default function GroupCard({
         </div>
         {/* Env: tabs + inline port */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-base-content/60">环境</span>
+          <span className="text-base-content/60 text-sm font-medium">环境</span>
           <EnvTabs
             envs={group.envs}
             currentEnv={group.currentEnv}
@@ -84,12 +94,21 @@ export default function GroupCard({
             onUpdatePort={onUpdatePort}
           />
         </div>
+        {/* Extra rules */}
+        {onAddExtraRule && onRemoveExtraRule && (
+          <ExtraRulesSection extraRules={group.extraRules} onAdd={onAddExtraRule} onRemove={onRemoveExtraRule} />
+        )}
       </div>
     </div>
   )
 }
 
-function MachineTabs({ machines, selectedMachineId, onSelect, onRemoveMachine }: {
+function MachineTabs({
+  machines,
+  selectedMachineId,
+  onSelect,
+  onRemoveMachine,
+}: {
   machines: MachineInfo[]
   selectedMachineId: string
   onSelect: (id: string) => void
@@ -121,7 +140,9 @@ function MachineTabs({ machines, selectedMachineId, onSelect, onRemoveMachine }:
           >
             {machine.ip}
             {onRemoveMachine && (
-              <span data-remove className="ml-1 opacity-30 hover:opacity-100">✕</span>
+              <span data-remove className="ml-1 opacity-30 hover:opacity-100">
+                ✕
+              </span>
             )}
           </button>
         )
@@ -130,10 +151,7 @@ function MachineTabs({ machines, selectedMachineId, onSelect, onRemoveMachine }:
   )
 }
 
-function MachineAddInput({ onAdd, machines }: {
-  onAdd: (name: string, ip: string) => void
-  machines: MachineInfo[]
-}) {
+function MachineAddInput({ onAdd, machines }: { onAdd: (name: string, ip: string) => void, machines: MachineInfo[] }) {
   const [text, setText] = useState('')
 
   const handleAdd = () => {
@@ -142,7 +160,6 @@ function MachineAddInput({ onAdd, machines }: {
       return
     if (machines.some(m => m.ip === t))
       return
-    // Use input as both name and ip (RouteTag)
     onAdd(t, t)
     setText('')
   }
@@ -161,12 +178,18 @@ function MachineAddInput({ onAdd, machines }: {
           handleAdd()
       }}
       placeholder="RouteTag"
-      className="input input-sm input-bordered w-28 focus:outline-none focus:ring-0 focus:border-primary"
+      className="input input-sm input-bordered focus:border-primary w-28 focus:ring-0 focus:outline-none"
     />
   )
 }
 
-function EnvTabs({ envs, currentEnv, localPort, onSwitchEnv, onUpdatePort }: {
+function EnvTabs({
+  envs,
+  currentEnv,
+  localPort,
+  onSwitchEnv,
+  onUpdatePort,
+}: {
   envs: GroupRuntime['envs']
   currentEnv: string
   localPort: number
@@ -206,12 +229,96 @@ function EnvTabs({ envs, currentEnv, localPort, onSwitchEnv, onUpdatePort }: {
           type="number"
           value={port}
           onChange={handlePortChange}
-          className="input input-sm input-bordered w-20 focus:outline-none focus:ring-0 focus:border-primary"
+          className="input input-sm input-bordered focus:border-primary w-20 focus:ring-0 focus:outline-none"
           min={1}
           max={65535}
           placeholder="端口"
         />
       )}
+    </div>
+  )
+}
+
+function ExtraRulesSection({
+  extraRules,
+  onAdd,
+  onRemove,
+}: {
+  extraRules: ExtraRule[]
+  onAdd: (type: string, value: string) => void
+  onRemove: (ruleId: string) => void
+}) {
+  const [selectedType, setSelectedType] = useState('')
+  const [value, setValue] = useState('')
+
+  const allTypes = [...WHISTLE_OPERATION_TYPES, ...WHISTLE_FILTER_TYPES]
+
+  const handleAdd = () => {
+    if (!selectedType || !value.trim())
+      return
+    onAdd(selectedType, value.trim())
+    setValue('')
+  }
+
+  const currentOption = allTypes.find(t => t.value === selectedType)
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="text-base-content/60 text-sm font-medium">附加配置</span>
+      </div>
+      {/* 已有规则列表 */}
+      {extraRules.length > 0 && (
+        <div className="space-y-1">
+          {extraRules.map(rule => (
+            <div key={rule.id} className="bg-base-200 flex items-center gap-1 rounded px-2 py-1">
+              <span className="badge badge-xs badge-accent">{rule.type}</span>
+              <span className="flex-1 truncate font-mono text-xs">{rule.value}</span>
+              <button onClick={() => onRemove(rule.id)} className="btn btn-ghost btn-xs opacity-40 hover:opacity-100">
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {/* 新增输入行 */}
+      <div className="flex items-center gap-1.5">
+        <select
+          value={selectedType}
+          onChange={e => setSelectedType(e.target.value)}
+          className="select select-sm select-bordered focus:border-primary w-44 focus:ring-0 focus:outline-none"
+        >
+          <option value="">选择类型...</option>
+          <optgroup label="操作">
+            {WHISTLE_OPERATION_TYPES.map(t => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="过滤器">
+            {WHISTLE_FILTER_TYPES.map(t => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <input
+          type="text"
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter')
+              handleAdd()
+          }}
+          placeholder={currentOption?.placeholder ?? '输入值'}
+          className="input input-sm input-bordered focus:border-primary flex-1 focus:ring-0 focus:outline-none"
+        />
+        <button onClick={handleAdd} disabled={!selectedType || !value.trim()} className="btn btn-sm btn-primary">
+          +
+        </button>
+      </div>
     </div>
   )
 }

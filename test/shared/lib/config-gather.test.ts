@@ -1,25 +1,17 @@
 import type { AppConfig } from '../../../src/shared/types'
+
 import { describe, expect, it } from 'vitest'
 import { buildRuntimeData } from '../../../src/shared/lib/config-gather'
 
 const config: AppConfig = {
-  version: 1,
-  environments: {
-    test: { label: '测试', target: '10.0.0.1:8080' },
-    sandbox: { label: '沙箱', target: '10.0.0.2:8080' },
-    local: { label: '本地', target: '127.0.0.1:{port}' },
-  },
+  version: 2,
   groups: {
     'svc-a': {
-      title: '服务A',
-      description: 'desc A',
-      matchers: ['a.com'],
+      host: 'a.com',
       enabledEnvs: ['test', 'sandbox', 'local'],
     },
     'svc-b': {
-      title: '服务B',
-      description: 'desc B',
-      matchers: ['b.com', 'b2.com'],
+      host: 'b.com',
       enabledEnvs: ['test'],
     },
   },
@@ -31,7 +23,7 @@ describe('buildRuntimeData', () => {
     const a = groups.find(g => g.name === 'svc-a')!
     expect(a.currentEnv).toBe('test')
     expect(a.currentMachineId).toBe('')
-    expect(a.localPort).toBe(3000)
+    expect(a.localPort).toBe(8080)
   })
 
   it('有 selections 时覆盖默认值', () => {
@@ -52,17 +44,20 @@ describe('buildRuntimeData', () => {
     expect(localEnv.target).toBe('127.0.0.1:4000')
   })
 
-  it('enabledEnvs 中不存在的环境被跳过', () => {
+  it('extraRules 从 config 读取', () => {
     const cfg: AppConfig = {
-      version: 1,
-      environments: { test: { label: '测试', target: '1.2.3.4:80' } },
+      version: 2,
       groups: {
-        x: { title: 'X', description: '', matchers: ['x.com'], enabledEnvs: ['test', 'missing'] },
+        x: {
+          host: 'x.com',
+          enabledEnvs: ['test'],
+          extraRules: [{ id: 'r1', type: 'cache', value: '3600' }],
+        },
       },
     }
     const { groups } = buildRuntimeData(cfg, {})
-    expect(groups[0].envs).toHaveLength(1)
-    expect(groups[0].envs[0].name).toBe('test')
+    expect(groups[0].extraRules).toHaveLength(1)
+    expect(groups[0].extraRules[0].type).toBe('cache')
   })
 
   it('groups 顺序与 config.groups 的 key 顺序一致', () => {

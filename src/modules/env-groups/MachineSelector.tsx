@@ -1,4 +1,5 @@
 import type { MachineInfo } from '../../shared/types'
+
 import { useState } from 'react'
 
 interface MachineSelectorProps {
@@ -69,7 +70,7 @@ export default function MachineSelector({
               className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-ghost btn-outline'}`}
             >
               {machine.create_name}
-              <span className="opacity-50 ml-0.5">{machine.ip}</span>
+              <span className="ml-0.5 opacity-50">{machine.ip}</span>
             </button>
             {onRemoveMachine && (
               <button
@@ -88,14 +89,17 @@ export default function MachineSelector({
         <input
           type="text"
           value={addText}
-          onChange={(e) => { setAddText(e.target.value); setAddError('') }}
+          onChange={(e) => {
+            setAddText(e.target.value)
+            setAddError('')
+          }}
           onKeyDown={handleKeyDown}
           onBlur={addText.trim() ? handleAdd : undefined}
           placeholder="名称 IP"
-          className="input input-sm input-bordered w-28 focus:outline-none focus:ring-0 focus:border-primary"
+          className="input input-sm input-bordered focus:border-primary w-28 focus:ring-0 focus:outline-none"
         />
       )}
-      {addError && <span className="text-sm text-error">{addError}</span>}
+      {addError && <span className="text-error text-sm">{addError}</span>}
     </div>
   )
 }

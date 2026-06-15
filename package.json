@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:all": "vitest run && pnpm test:e2e && pnpm test:rust"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.0",
@@ -23,6 +27,7 @@
   "devDependencies": {
     "@antfu/eslint-config": "^8.2.0",
     "@eslint-react/eslint-plugin": "^3.0.0",
+    "@playwright/test": "^1.60.0",
     "@tailwindcss/vite": "^4.2.2",
     "@tauri-apps/cli": "^2.11.2",
     "@types/node": "^24.12.2",

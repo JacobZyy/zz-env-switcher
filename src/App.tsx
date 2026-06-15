@@ -1,4 +1,4 @@
-import type { AppConfig, Layer2Action, Layer2State } from './shared/types'
+import type { AppConfig, EnvName, ExtraRule, Layer2Action, Layer2State } from './shared/types'
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import BatchEditDialog from './modules/env-groups/BatchEditDialog'
@@ -41,7 +41,7 @@ const initialLayer2State: Layer2State = {
 
 // ===== Layer 1: Rule production UI =====
 
-const useLayer1Store = createLayer1Store({})
+const useLayer1Store = createLayer1Store()
 
 export default function App() {
   const [layer2State, dispatchL2] = useReducer(layer2Reducer, initialLayer2State)
@@ -61,9 +61,11 @@ export default function App() {
         setConfigError(null)
       })
       .catch((e: unknown) => {
-        setConfigError(e instanceof Error ? e.message : '配置加载失败')
+        setConfigError(typeof e === 'string' ? e : e instanceof Error ? e.message : String(e))
       })
-    getConfigPath().then(setConfigPath).catch(() => {})
+    getConfigPath()
+      .then(setConfigPath)
+      .catch(() => {})
   }, [])
 
   // Check whistle connection on mount
@@ -86,47 +88,89 @@ export default function App() {
     switchEnv,
     selectMachine,
     updatePort,
+    addExtraRule,
+    removeExtraRule,
+    setExtraRules,
   } = useLayer1Store()
 
   const refreshMachines = useCallback(() => setMachines(getMachines()), [])
 
-  const handleAddMachine = useCallback((name: string, ip: string) => {
-    addMachine(name, ip)
-    refreshMachines()
-  }, [refreshMachines])
+  const handleAddMachine = useCallback(
+    (name: string, ip: string) => {
+      addMachine(name, ip)
+      refreshMachines()
+    },
+    [refreshMachines],
+  )
 
-  const handleRemoveMachine = useCallback((ip: string) => {
-    removeMachine(ip)
-    refreshMachines()
-  }, [refreshMachines])
+  const handleRemoveMachine = useCallback(
+    (ip: string) => {
+      removeMachine(ip)
+      refreshMachines()
+    },
+    [refreshMachines],
+  )
 
   const runtimeData = config ? buildRuntimeData(config, selections) : null
   const allRules = runtimeData ? generateAllRules(runtimeData.groups) : ''
 
-  const handleSwitchEnv = useCallback((groupName: string, envName: string) => {
-    switchEnv(groupName, envName)
-    dispatchL2({ type: 'MARK_PENDING' })
-  }, [switchEnv])
+  const handleSwitchEnv = useCallback(
+    (groupName: string, envName: string) => {
+      switchEnv(groupName, envName as EnvName)
+      dispatchL2({ type: 'MARK_PENDING' })
+    },
+    [switchEnv],
+  )
 
-  const handleSelectMachine = useCallback((groupName: string, machineId: string) => {
-    selectMachine(groupName, machineId)
-    dispatchL2({ type: 'MARK_PENDING' })
-  }, [selectMachine])
+  const handleSelectMachine = useCallback(
+    (groupName: string, machineId: string) => {
+      selectMachine(groupName, machineId)
+      dispatchL2({ type: 'MARK_PENDING' })
+    },
+    [selectMachine],
+  )
 
-  const handleUpdatePort = useCallback((groupName: string, port: number) => {
-    updatePort(groupName, port)
-    dispatchL2({ type: 'MARK_PENDING' })
-  }, [updatePort])
+  const handleUpdatePort = useCallback(
+    (groupName: string, port: number) => {
+      updatePort(groupName, port)
+      dispatchL2({ type: 'MARK_PENDING' })
+    },
+    [updatePort],
+  )
+
+  const handleAddExtraRule = useCallback(
+    (groupName: string, type: string, value: string) => {
+      const rule: ExtraRule = {
+        id: `rule_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        type,
+        value,
+      }
+      addExtraRule(groupName, rule)
+      dispatchL2({ type: 'MARK_PENDING' })
+    },
+    [addExtraRule],
+  )
+
+  const handleRemoveExtraRule = useCallback(
+    (groupName: string, ruleId: string) => {
+      removeExtraRule(groupName, ruleId)
+      dispatchL2({ type: 'MARK_PENDING' })
+    },
+    [removeExtraRule],
+  )
 
   const handleBatchApply = useCallback(
-    (selectedGroupNames: string[], machineId: string, envName: string) => {
+    (selectedGroupNames: string[], machineId: string, envName: string, extraRules?: ExtraRule[]) => {
       for (const name of selectedGroupNames) {
         selectMachine(name, machineId)
-        switchEnv(name, envName)
+        switchEnv(name, envName as EnvName)
+        if (extraRules) {
+          setExtraRules(name, extraRules)
+        }
       }
       dispatchL2({ type: 'MARK_PENDING' })
     },
-    [selectMachine, switchEnv],
+    [selectMachine, switchEnv, setExtraRules],
   )
 
   const handleSync = async () => {
@@ -163,10 +207,10 @@ export default function App() {
   // Loading state
   if (configError) {
     return (
-      <div className="hero min-h-screen bg-base-200">
+      <div className="hero bg-base-200 min-h-screen">
         <div className="hero-content text-center">
           <div className="max-w-md">
-            <h1 className="text-2xl font-bold text-error">配置加载失败</h1>
+            <h1 className="text-error text-2xl font-bold">配置加载失败</h1>
             <p className="py-4 text-sm opacity-70">{configError}</p>
             <p className="text-xs opacity-50">
               请检查配置文件：
@@ -180,14 +224,14 @@ export default function App() {
 
   if (!runtimeData) {
     return (
-      <div className="hero min-h-screen bg-base-200">
+      <div className="hero bg-base-200 min-h-screen">
         <span className="loading loading-spinner loading-lg"></span>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-base-200 mx-auto max-w-6xl px-4 py-4 sm:px-6 lg:px-8">
+    <div className="bg-base-200 mx-auto min-h-screen max-w-6xl px-4 py-4 sm:px-6 lg:px-8">
       <Header
         syncStatus={layer2State.syncStatus}
         onOpenBatchEdit={() => setBatchDialogOpen(true)}
@@ -214,7 +258,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="space-y-3 mt-4">
+      <div className="mt-4 space-y-3">
         {runtimeData.groups.map(group => (
           <GroupCard
             key={group.name}
@@ -227,6 +271,8 @@ export default function App() {
             onUpdatePort={port => handleUpdatePort(group.name, port)}
             onAddMachine={handleAddMachine}
             onRemoveMachine={handleRemoveMachine}
+            onAddExtraRule={(type, value) => handleAddExtraRule(group.name, type, value)}
+            onRemoveExtraRule={ruleId => handleRemoveExtraRule(group.name, ruleId)}
           />
         ))}
       </div>

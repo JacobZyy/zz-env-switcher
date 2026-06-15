@@ -10,6 +10,10 @@ export default defineConfig({
     outDir: 'public',
     emptyOutDir: true,
   },
+  server: {
+    port: 7809,
+    strictPort: true,
+  },
   test: {
     globals: true,
     include: ['test/**/*.test.ts'],
